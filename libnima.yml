@@ -1,0 +1,58 @@
+# Read by libNIMA. See https://github.com/nimaltd/libNIMA
+#
+# The version is written here only. libNIMA makes src/ntc_version.h from it on
+# every install. The copy in the repository is for those who use the code without
+# libNIMA, and --lint says when the two differ.
+
+name: ntc
+version: 2.0.0
+version_header: src/ntc_version.h
+description: NTC thermistors, the temperature from an ADC reading by the B value or the datasheet's table, with no floating point, for STM32
+repository: https://github.com/nimaltd/ntc
+license: Apache-2.0
+
+# The projects it is installed into: STM32, made by CubeMX.
+platform: stm32
+
+# What this library is.
+# kind:     driver, middleware, rtos, protocol, filesystem, utility, bsp
+# category: sensor, storage, display, communication, wireless, rtos, timing,
+#           power, input, math, system
+kind: driver
+category: sensor
+
+# Capabilities this library gives other libraries. An RTOS would say [rtos].
+provides: []
+
+# What the project has to offer before this library works.
+requires:
+  libnima: 1.5.0       # the oldest libNIMA that reads this file
+  libraries: []       # needs no other library, not even osal
+  peripherals:
+    - type: adc
+      count: 1
+      note: one channel for each NTC, read by your own code
+
+stm32:
+  requires:
+    hal: true           # assert_param, from the HAL's configuration
+    cmsis: false
+    rtos: optional      # works the same with no RTOS, FreeRTOS or ThreadX
+    hal_modules: []     # you read the ADC, ntc is given the number
+    c_standard: c11
+
+# Every file keeps the path it has here, so src/ lands in the user's project
+# just as it sits.
+
+# There is no configuration file: each NTC's values go to its init.
+headers:
+  - src/ntc.h
+sources:
+  - src/ntc.c
+
+# Copied as they are, alongside the code.
+extras:
+  - LICENSE.md
+  - NOTICE
+  - README.md
+  - CHANGELOG.md
