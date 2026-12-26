@@ -71,7 +71,7 @@ Run the same command again, and the code is replaced. ntc has no settings of its
 By default you get the newest code on `main`. To hold a project on one version, add `--ref` with a commit:
 
 ```bash
-libnima nimaltd/ntc --ref 21c415c
+libnima nimaltd/ntc --ref eccfe57
 ```
 
 ### Or copy the files in by hand
