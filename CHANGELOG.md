@@ -25,6 +25,8 @@ A rewrite. Code written for version 1 will not compile until it is updated.
   of floating point code. Version 2 is about 1.5 KB in all.
 - Installed with [libNIMA](https://github.com/nimaltd/libNIMA), and licensed
   under Apache-2.0 rather than GPL-3.0.
+- **What the handle holds is in groups**: the last reading in `data`, so
+  `ntc.data.temperature`, and what the library keeps for itself in `priv`.
 
 ### Added
 

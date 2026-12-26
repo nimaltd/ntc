@@ -86,20 +86,40 @@ typedef struct
 
 /*****************************************************************************************************/
 /**
+ * @brief What the last reading was.
+ */
+typedef struct
+{
+    int32_t   temperature; /**< Hundredths of a degree Celsius: 2437 is 24.37.  */
+    ntc_err_t result;      /**< How the last ntc_convert() ended. Not NONE, and
+                                temperature is still the one before.            */
+
+} ntc_data_t;
+
+/*****************************************************************************************************/
+/**
+ * @brief What the library keeps for itself. Not yours to read or to change.
+ */
+typedef struct
+{
+    const ntc_point_t *table;   /**< The datasheet's rows, NULL for the B value.       */
+    uint32_t          adc_max;  /**< The ADC's reading at its reference, 0 until init. */
+    uint32_t          r_series; /**< The series resistor in ohms.                      */
+    uint32_t          r25;      /**< The NTC at 25 C in ohms.                          */
+    uint16_t          beta;     /**< Its B value in kelvin.                            */
+    uint8_t           count;    /**< Rows of the table.                                */
+    uint8_t           side;     /**< An ntc_side_t.                                    */
+
+} ntc_priv_t;
+
+/*****************************************************************************************************/
+/**
  * @brief One NTC. Declare one per sensor and hand it to ntc_init() or ntc_init_table().
  */
 typedef struct
 {
-    const ntc_point_t *table;       /**< The datasheet's rows, NULL for the B value.          */
-    uint32_t          adc_max;      /**< The ADC's reading at its reference, 0 until init.    */
-    uint32_t          r_series;     /**< The series resistor in ohms.                         */
-    uint32_t          r25;          /**< The NTC at 25 C in ohms.                             */
-    uint16_t          beta;         /**< Its B value in kelvin.                               */
-    uint8_t           count;        /**< Rows of the table.                                   */
-    uint8_t           side;         /**< An ntc_side_t.                                       */
-    int32_t           temperature;  /**< Hundredths of a degree Celsius: 2437 is 24.37.       */
-    ntc_err_t         result;       /**< How the last ntc_convert() ended. Not NONE, and
-                                         temperature is still the one before.                 */
+    ntc_data_t data; /**< What the last reading was, for you to read. */
+    ntc_priv_t priv; /**< The library's own.                          */
 
 } ntc_t;
 

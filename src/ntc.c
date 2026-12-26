@@ -85,15 +85,15 @@ ntc_err_t ntc_init(ntc_t *handle, ntc_side_t side, uint32_t adc_max, uint32_t r_
 
     if (ntc_ok(side, adc_max, r_series) && (r25 != 0U) && (beta != 0U))
     {
-        handle->adc_max  = adc_max;
-        handle->r_series = r_series;
-        handle->r25      = r25;
-        handle->beta     = beta;
-        handle->side     = (uint8_t)side;
-        err              = NTC_ERR_NONE;
+        handle->priv.adc_max  = adc_max;
+        handle->priv.r_series = r_series;
+        handle->priv.r25      = r25;
+        handle->priv.beta     = beta;
+        handle->priv.side     = (uint8_t)side;
+        err                   = NTC_ERR_NONE;
     }
 
-    handle->result = err;
+    handle->data.result = err;
 
     return err;
 }
@@ -136,15 +136,15 @@ ntc_err_t ntc_init_table(ntc_t *handle, ntc_side_t side, uint32_t adc_max, uint3
 
     if (ok && (table[count - 1U].temperature <= NTC_TEMPERATURE_MAX) && (table[count - 1U].ohms != 0U))
     {
-        handle->table    = table;
-        handle->count    = count;
-        handle->adc_max  = adc_max;
-        handle->r_series = r_series;
-        handle->side     = (uint8_t)side;
-        err              = NTC_ERR_NONE;
+        handle->priv.table    = table;
+        handle->priv.count    = count;
+        handle->priv.adc_max  = adc_max;
+        handle->priv.r_series = r_series;
+        handle->priv.side     = (uint8_t)side;
+        err                   = NTC_ERR_NONE;
     }
 
-    handle->result = err;
+    handle->data.result = err;
 
     return err;
 }
@@ -174,14 +174,14 @@ ntc_err_t ntc_convert(ntc_t *handle, uint32_t adc)
     /* Runs once. A check that fails breaks out to the one return at the end. */
     do
     {
-        if ((handle->adc_max == 0U) || (adc > handle->adc_max))
+        if ((handle->priv.adc_max == 0U) || (adc > handle->priv.adc_max))
         {
             break;
         }
 
         /* The reference divides between the two as their ohms do. */
-        on_ntc    = (handle->side == (uint8_t)NTC_SIDE_GND) ? adc : (handle->adc_max - adc);
-        on_series = handle->adc_max - on_ntc;
+        on_ntc    = (handle->priv.side == (uint8_t)NTC_SIDE_GND) ? adc : (handle->priv.adc_max - adc);
+        on_series = handle->priv.adc_max - on_ntc;
 
         if (on_ntc == 0U)
         {
@@ -196,28 +196,29 @@ ntc_err_t ntc_convert(ntc_t *handle, uint32_t adc)
         }
 
         /* The NTC's ohms are scaled / on_series. Their logarithm needs no division. */
-        scaled = (uint64_t)handle->r_series * on_ntc;
+        scaled = (uint64_t)handle->priv.r_series * on_ntc;
         log    = ntc_log2(scaled) - ntc_log2(on_series);
 
         /* 1/T is a straight line over the logarithm of the ohms. */
-        if (handle->table == NULL)
+        if (handle->priv.table == NULL)
         {
             /* The B value is its slope, and 25 C the point it goes through. */
             inverse = ntc_inverse(25) +
-                      (((int64_t)(log - ntc_log2(handle->r25)) * NTC_LOG_TO_LN) / handle->beta);
+                      (((int64_t)(log - ntc_log2(handle->priv.r25)) * NTC_LOG_TO_LN) /
+                       handle->priv.beta);
         }
         else
         {
             /* Between two rows the line goes through both. Outside the table the
                first or the last two are drawn out. */
             i = 0U;
-            while ((i < (handle->count - 2U)) &&
-                   (scaled < ((uint64_t)handle->table[i + 1U].ohms * on_series)))
+            while ((i < (handle->priv.count - 2U)) &&
+                   (scaled < ((uint64_t)handle->priv.table[i + 1U].ohms * on_series)))
             {
                 i++;
             }
 
-            row     = &handle->table[i];
+            row     = &handle->priv.table[i];
             log_row = ntc_log2(row[0].ohms);
             inverse = ntc_inverse(row[0].temperature);
             inverse += ((int64_t)(log_row - log) * (ntc_inverse(row[1].temperature) - inverse)) /
@@ -238,12 +239,12 @@ ntc_err_t ntc_convert(ntc_t *handle, uint32_t adc)
             break;
         }
 
-        handle->temperature = (int32_t)((NTC_INVERSE + (inverse / 2)) / inverse) - NTC_KELVIN;
-        err                 = NTC_ERR_NONE;
+        handle->data.temperature = (int32_t)((NTC_INVERSE + (inverse / 2)) / inverse) - NTC_KELVIN;
+        err                      = NTC_ERR_NONE;
     }
     while (false);
 
-    handle->result = err;
+    handle->data.result = err;
 
     return err;
 }

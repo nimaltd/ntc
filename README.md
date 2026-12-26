@@ -140,7 +140,7 @@ int main(void)
 
         if (ntc_convert(&ntc, HAL_ADC_GetValue(&hadc1)) == NTC_ERR_NONE)
         {
-            show(ntc.temperature);      /* 2437 is 24.37 C */
+            show(ntc.data.temperature);      /* 2437 is 24.37 C */
         }
 
         HAL_Delay(500);
@@ -212,14 +212,14 @@ An NTC that has come off reads as very cold, and one that is shorted as very hot
 ```c
 switch (ntc_convert(&ntc, adc))
 {
-    case NTC_ERR_NONE:  control(ntc.temperature);  break;
+    case NTC_ERR_NONE:  control(ntc.data.temperature);  break;
     case NTC_ERR_OPEN:                             /* the wire is off */
     case NTC_ERR_SHORT: heater_off();              break;
     default:            break;
 }
 ```
 
-`ntc.temperature` keeps the last good value then, and `ntc.result` the error.
+`ntc.data.temperature` keeps the last good value then, and `ntc.data.result` the error.
 
 ---
 
@@ -229,14 +229,14 @@ switch (ntc_convert(&ntc, adc))
 |---|---|
 | `ntc_err_t ntc_init(ntc_t *handle, ntc_side_t side, uint32_t adc_max, uint32_t r_series, uint32_t r25, uint16_t beta)` | Set up one NTC by its ohms at 25 C and its B value |
 | `ntc_err_t ntc_init_table(ntc_t *handle, ntc_side_t side, uint32_t adc_max, uint32_t r_series, const ntc_point_t *table, uint8_t count)` | Set up one NTC by 2 to 255 rows of its datasheet's table. Beyond the first and last row, the line goes on |
-| `ntc_err_t ntc_convert(ntc_t *handle, uint32_t adc)` | Turn a reading into `temperature` |
+| `ntc_err_t ntc_convert(ntc_t *handle, uint32_t adc)` | Turn a reading into `data.temperature` |
 
 What an `ntc_t` holds for you to read:
 
 | Member | Is |
 |---|---|
-| `temperature` | Hundredths of a degree Celsius, -5500 to 30000, from the last reading that worked |
-| `result` | What the last `ntc_convert()` returned |
+| `data.temperature` | Hundredths of a degree Celsius, -5500 to 30000, from the last reading that worked |
+| `data.result` | What the last `ntc_convert()` returned |
 
 | Error | Means |
 |---|---|
@@ -280,8 +280,8 @@ Version 1 is kept as the release [v1.0.0](https://github.com/nimaltd/ntc/release
 | Was | Is now |
 |---|---|
 | `ntcConfig.h` | `ntc_init(&ntc, NTC_SIDE_GND, _NTC_ADC_MAX, _NTC_R_SERIES, _NTC_R_NOMINAL, _NTC_BETA)`, with your numbers |
-| `float t = ntc_convertToC(adc)` | `ntc_convert(&ntc, adc)`, then `ntc.temperature` in hundredths of a degree |
-| `float t = ntc_convertToF(adc)` | `(ntc.temperature * 9 / 5) + 3200`, in hundredths of a degree F |
+| `float t = ntc_convertToC(adc)` | `ntc_convert(&ntc, adc)`, then `ntc.data.temperature` in hundredths of a degree |
+| `float t = ntc_convertToF(adc)` | `(ntc.data.temperature * 9 / 5) + 3200`, in hundredths of a degree F |
 | `_NTC_TEMP_NOMINAL` | Gone: 25 C, as in every datasheet. For another point, use two rows of a table |
 
 Version 1 gave -273.15 for an open wire and for a short, as if it had measured it. If your code looks for that value, look at what `ntc_convert()` returns instead.

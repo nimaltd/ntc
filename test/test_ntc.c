@@ -159,7 +159,7 @@ static void check_every_reading(uint32_t adc_max, uint32_t r_series, uint32_t r2
             else
             {
                 TEST_ASSERT_EQUAL(NTC_ERR_NONE, err);
-                worst = fmax(worst, fabs(want - ntc.temperature));
+                worst = fmax(worst, fabs(want - ntc.data.temperature));
                 good++;
             }
         }
@@ -198,8 +198,8 @@ static void test_half_the_reference_is_25_degrees(void)
 {
     TEST_ASSERT_EQUAL(NTC_ERR_NONE, ntc_init(&ntc, NTC_SIDE_GND, 4096U, 10000U, 10000U, 3950U));
     TEST_ASSERT_EQUAL(NTC_ERR_NONE, ntc_convert(&ntc, 2048U));
-    TEST_ASSERT_EQUAL_INT32(2500, ntc.temperature);
-    TEST_ASSERT_EQUAL(NTC_ERR_NONE, ntc.result);
+    TEST_ASSERT_EQUAL_INT32(2500, ntc.data.temperature);
+    TEST_ASSERT_EQUAL(NTC_ERR_NONE, ntc.data.result);
 }
 
 static void test_every_reading_of_the_common_ones(void)
@@ -221,7 +221,7 @@ static void test_the_largest_values_do_not_overflow(void)
     TEST_ASSERT_EQUAL(NTC_ERR_NONE, ntc_init(&ntc, NTC_SIDE_GND, 0xFFFFFFFEU, 0xFFFFFFFFU, 0xFFFFFFFFU,
                                              3950U));
     TEST_ASSERT_EQUAL(NTC_ERR_NONE, ntc_convert(&ntc, 0x7FFFFFFFU));
-    TEST_ASSERT_EQUAL_INT32(2500, ntc.temperature);
+    TEST_ASSERT_EQUAL_INT32(2500, ntc.data.temperature);
 
     /* The steepest slope there is: the ends are still an open wire and a short. */
     TEST_ASSERT_EQUAL(NTC_ERR_NONE, ntc_init(&ntc, NTC_SIDE_GND, 0xFFFFFFFFU, 0xFFFFFFFFU, 1U, 1U));
@@ -244,7 +244,7 @@ static void test_the_table_follows_the_datasheet(void)
 
         /* The B value is 3 degrees off at -40 and 0.8 at 0. */
         TEST_ASSERT_EQUAL(NTC_ERR_NONE, ntc_convert(&ntc, reading(datasheet[i], 10000.0, 0xFFFFFFU)));
-        TEST_ASSERT_INT32_WITHIN(11, celsius * 100, ntc.temperature);
+        TEST_ASSERT_INT32_WITHIN(11, celsius * 100, ntc.data.temperature);
     }
 }
 
@@ -260,12 +260,12 @@ static void test_the_table_is_exact_on_its_rows(void)
         TEST_ASSERT_EQUAL(NTC_ERR_NONE, ntc_init_table(&ntc, NTC_SIDE_GND, 0xFFFFFFU, 10000U, vishay,
                                                        COUNT_OF(vishay)));
         TEST_ASSERT_EQUAL(NTC_ERR_NONE, ntc_convert(&ntc, adc));
-        TEST_ASSERT_INT32_WITHIN(1, vishay[i].temperature * 100, ntc.temperature);
+        TEST_ASSERT_INT32_WITHIN(1, vishay[i].temperature * 100, ntc.data.temperature);
 
         TEST_ASSERT_EQUAL(NTC_ERR_NONE, ntc_init_table(&ntc, NTC_SIDE_VREF, 0xFFFFFFU, 10000U, vishay,
                                                        COUNT_OF(vishay)));
         TEST_ASSERT_EQUAL(NTC_ERR_NONE, ntc_convert(&ntc, 0xFFFFFFU - adc));
-        TEST_ASSERT_INT32_WITHIN(1, vishay[i].temperature * 100, ntc.temperature);
+        TEST_ASSERT_INT32_WITHIN(1, vishay[i].temperature * 100, ntc.data.temperature);
     }
 }
 
@@ -287,7 +287,7 @@ static void test_two_rows_are_a_b_value(void)
     {
         want = exact(adc, ADC_16BIT, 1e6, 1e6, 3950.0);
         TEST_ASSERT_EQUAL(NTC_ERR_NONE, ntc_convert(&ntc, adc));
-        TEST_ASSERT_TRUE(fabs(want - ntc.temperature) < 1.0);
+        TEST_ASSERT_TRUE(fabs(want - ntc.data.temperature) < 1.0);
     }
 }
 
@@ -298,7 +298,7 @@ static void test_outside_the_table(void)
 
     /* 150 C, 25 degrees past the last row: 182.6 ohms in the datasheet. */
     TEST_ASSERT_EQUAL(NTC_ERR_NONE, ntc_convert(&ntc, reading(182.6, 10000.0, 0xFFFFFFU)));
-    TEST_ASSERT_INT32_WITHIN(100, 15000, ntc.temperature);
+    TEST_ASSERT_INT32_WITHIN(100, 15000, ntc.data.temperature);
 
     /* And the ends are found as ever. */
     TEST_ASSERT_EQUAL(NTC_ERR_OPEN, ntc_convert(&ntc, 0xFFFFFFU - 10U));
@@ -311,11 +311,11 @@ static void test_open_and_short_on_each_side(void)
     TEST_ASSERT_EQUAL(NTC_ERR_NONE, ntc_convert(&ntc, 1000U));
 
     TEST_ASSERT_EQUAL(NTC_ERR_OPEN, ntc_convert(&ntc, 4095U));
-    TEST_ASSERT_EQUAL(NTC_ERR_OPEN, ntc.result);
+    TEST_ASSERT_EQUAL(NTC_ERR_OPEN, ntc.data.result);
     TEST_ASSERT_EQUAL(NTC_ERR_OPEN, ntc_convert(&ntc, 4070U));
     TEST_ASSERT_EQUAL(NTC_ERR_SHORT, ntc_convert(&ntc, 5U));
     TEST_ASSERT_EQUAL(NTC_ERR_SHORT, ntc_convert(&ntc, 0U));
-    TEST_ASSERT_EQUAL(NTC_ERR_SHORT, ntc.result);
+    TEST_ASSERT_EQUAL(NTC_ERR_SHORT, ntc.data.result);
 
     TEST_ASSERT_EQUAL(NTC_ERR_NONE, ntc_init(&ntc, NTC_SIDE_VREF, ADC_12BIT, 10000U, 10000U, 3950U));
     TEST_ASSERT_EQUAL(NTC_ERR_SHORT, ntc_convert(&ntc, 4095U));
@@ -331,13 +331,13 @@ static void test_the_limits(void)
 
     TEST_ASSERT_EQUAL(NTC_ERR_NONE,
                       ntc_convert(&ntc, reading(ohms_at(-54.99, 1e4, 3950.0), 1e4, 0xFFFFFFU)));
-    TEST_ASSERT_EQUAL_INT32(-5499, ntc.temperature);
+    TEST_ASSERT_EQUAL_INT32(-5499, ntc.data.temperature);
     TEST_ASSERT_EQUAL(NTC_ERR_OPEN,
                       ntc_convert(&ntc, reading(ohms_at(-55.01, 1e4, 3950.0), 1e4, 0xFFFFFFU)));
 
     TEST_ASSERT_EQUAL(NTC_ERR_NONE,
                       ntc_convert(&ntc, reading(ohms_at(299.9, 1e4, 3950.0), 1e4, 0xFFFFFFU)));
-    TEST_ASSERT_INT32_WITHIN(2, 29990, ntc.temperature);
+    TEST_ASSERT_INT32_WITHIN(2, 29990, ntc.data.temperature);
     TEST_ASSERT_EQUAL(NTC_ERR_SHORT,
                       ntc_convert(&ntc, reading(ohms_at(300.1, 1e4, 3950.0), 1e4, 0xFFFFFFU)));
 }
@@ -348,14 +348,14 @@ static void test_an_error_keeps_the_temperature(void)
     TEST_ASSERT_EQUAL(NTC_ERR_NONE, ntc_convert(&ntc, 2048U));
 
     TEST_ASSERT_EQUAL(NTC_ERR_OPEN, ntc_convert(&ntc, 4096U));
-    TEST_ASSERT_EQUAL_INT32(2500, ntc.temperature);
+    TEST_ASSERT_EQUAL_INT32(2500, ntc.data.temperature);
     TEST_ASSERT_EQUAL(NTC_ERR_SHORT, ntc_convert(&ntc, 0U));
-    TEST_ASSERT_EQUAL_INT32(2500, ntc.temperature);
+    TEST_ASSERT_EQUAL_INT32(2500, ntc.data.temperature);
 
     /* A reading the ADC cannot give: adc_max is set for fewer bits than it has. */
     TEST_ASSERT_EQUAL(NTC_ERR_INVALID, ntc_convert(&ntc, 4097U));
-    TEST_ASSERT_EQUAL(NTC_ERR_INVALID, ntc.result);
-    TEST_ASSERT_EQUAL_INT32(2500, ntc.temperature);
+    TEST_ASSERT_EQUAL(NTC_ERR_INVALID, ntc.data.result);
+    TEST_ASSERT_EQUAL_INT32(2500, ntc.data.temperature);
 }
 
 static void test_init_refuses(void)
@@ -366,7 +366,7 @@ static void test_init_refuses(void)
     TEST_ASSERT_EQUAL(NTC_ERR_INVALID, ntc_init(&ntc, NTC_SIDE_GND, 4095U, 0U, 10000U, 3950U));
     TEST_ASSERT_EQUAL(NTC_ERR_INVALID, ntc_init(&ntc, NTC_SIDE_GND, 4095U, 10000U, 0U, 3950U));
     TEST_ASSERT_EQUAL(NTC_ERR_INVALID, ntc_init(&ntc, NTC_SIDE_GND, 4095U, 10000U, 10000U, 0U));
-    TEST_ASSERT_EQUAL(NTC_ERR_INVALID, ntc.result);
+    TEST_ASSERT_EQUAL(NTC_ERR_INVALID, ntc.data.result);
 
     /* Refused, a handle that worked before works no more. */
     TEST_ASSERT_EQUAL(NTC_ERR_NONE, ntc_init(&ntc, NTC_SIDE_GND, 4095U, 10000U, 10000U, 3950U));
@@ -398,7 +398,7 @@ static void test_a_wrong_table_is_refused(void)
     TEST_ASSERT_EQUAL(NTC_ERR_INVALID, ntc_init_table(&ntc, NTC_SIDE_GND, 4095U, 10000U, no_ohms, 3U));
     TEST_ASSERT_EQUAL(NTC_ERR_INVALID, ntc_init_table(&ntc, NTC_SIDE_GND, 4095U, 10000U, cold, 2U));
     TEST_ASSERT_EQUAL(NTC_ERR_INVALID, ntc_init_table(&ntc, NTC_SIDE_GND, 4095U, 10000U, too_hot, 2U));
-    TEST_ASSERT_EQUAL(NTC_ERR_INVALID, ntc.result);
+    TEST_ASSERT_EQUAL(NTC_ERR_INVALID, ntc.data.result);
     TEST_ASSERT_EQUAL(NTC_ERR_INVALID, ntc_convert(&ntc, 2048U));
 
     /* One row is no line, and none at all is no table. */
@@ -410,7 +410,7 @@ static void test_a_wrong_table_is_refused(void)
     TEST_ASSERT_EQUAL(NTC_ERR_INVALID, ntc_init_table(&ntc, NTC_SIDE_GND, 4095U, 0U, vishay, 7U));
 
     TEST_ASSERT_EQUAL(NTC_ERR_NONE, ntc_init_table(&ntc, NTC_SIDE_GND, 4095U, 10000U, ends, 2U));
-    TEST_ASSERT_EQUAL(NTC_ERR_NONE, ntc.result);
+    TEST_ASSERT_EQUAL(NTC_ERR_NONE, ntc.data.result);
 }
 
 static void test_before_init(void)
